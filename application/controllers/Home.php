@@ -9,6 +9,8 @@ class Home extends CI_Controller {
         parent::__construct();
         $this->load->library('session');
         $this->load->helper('url');
+        $this->load->model('homeModel', 'home');
+        date_default_timezone_set('Asia/Kolkata');
     }
 
 	/**
@@ -28,6 +30,7 @@ class Home extends CI_Controller {
 	 */
 	public function google_login()
 	{
+
         $client = new Client();
         $client->setClientId('1010724504068-lcadni2ptvkpm97cfu0a8jbdftcsp2s5.apps.googleusercontent.com');
         $client->setClientSecret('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');
@@ -62,23 +65,48 @@ class Home extends CI_Controller {
         }
 
 		$payload = $client->verifyIdToken($token['id_token']);
-            // $client->setAccessToken($token);
-			// $oauth = new Oauth2($client);
-			// $user_info = $oauth->userinfo->get();
-			// echo "<pre>";
-			// print_r($payload);
-			// echo "</pre>";
-			// exit;
-			$data['name'] = $payload['name'];
-			$data['email'] = $payload['email'];
-            // $google_user = $client->verifyIdToken();
-            // Process the authenticated user
-			redirect('home/dashboard');
+        $this->session->set_userdata([
+            'name'  => $payload['name'] ?? '',
+            'email' => $payload['email'],
+            'picture' => $payload['picture'],
+        ]);
+        
+        $data = [
+            'name'  => $payload['name'],
+            'email' => $payload['email'],
+            'email_verified' => $payload['email_verified'],
+            'picture' => $payload['picture']
+        ];
+       
+        $user_id = $this->home->store_user_data($data);
+        $this->session->set_userdata('user_id', $user_id);
+        if($user_id){
+            $user_data = [
+                'user_id' => $user_id,
+                'login_datetime' => date('d-m-Y H:i:s')
+            ];
+            if($this->home->store_login_data($user_data)){
+                redirect('home/dashboard');
+            }
+            else {
+            $this->session->set_flashdata('status','Sorry Something Went Wrong !!');
+            redirect('login');
+            }            
         }
+        else {
+            $this->session->set_flashdata('status','Sorry Something Went Wrong !!');
+            redirect('login');
+        }
+
+        }
+            
     }
 
 	public function dashboard(){
-		echo "Welcome to the dashboard!";
+        $data['name']  = $this->session->userdata('name');
+        $data['email'] = $this->session->userdata('email');
+        $this->load->view('dashboard', $data);
+       
 	}
 
     public function payment(){
