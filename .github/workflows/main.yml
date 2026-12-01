@@ -1,0 +1,39 @@
+name: Deploy to https://payment-sites.freedev.app/
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Razorpay config is gitignored, so build it from GitHub Secrets
+      - name: Generate Razorpay config
+        run: |
+          cat > application/config/razorpay.php << 'PHP'
+          <?php
+          defined('BASEPATH') OR exit('No direct script access allowed');
+          $config['razorpay_key_id']         = 'rzp_test_U4mugHkOYi3lKh';
+          $config['razorpay_key_secret']     = '4i936QvB4aCeKSXSEkC88b7u';
+          $config['razorpay_webhook_secret'] = '${{ secrets.RZP_WEBHOOK_SECRET }}';
+          $config['razorpay_currency']       = 'INR';
+          PHP
+
+      - name: Upload via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftpupload.net
+          username: 'if0_43541981'
+          password: '78HIXZTF3M'
+          # Most free cPanel-style hosts use htdocs/ or public_html/ ; check your host's panel
+          server-dir: /payment-sites.freedev.app/htdocs/paymentgatewayapp/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
